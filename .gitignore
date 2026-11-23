@@ -1,0 +1,10 @@
+
+# Keep local database credentials private
+/config/database.php
+
+# Temporary testing files
+/test_connection.php
+/admin_test.php
+
+# macOS files
+.DS_Store
