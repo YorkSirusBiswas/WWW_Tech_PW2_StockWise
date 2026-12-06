@@ -1,0 +1,162 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Checkout | StockWise</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="products.css">
+    <link rel="stylesheet" href="cart.css">
+    <link rel="stylesheet" href="checkout.css">
+
+    <script src="checkout.js" defer></script>
+</head>
+
+<body class="products-page">
+
+    <!-- Header -->
+    <header class="site-header">
+        <div class="header-container">
+
+            <a href="index.html" class="logo">StockWise</a>
+
+            <nav class="main-nav" aria-label="Main navigation">
+                <a href="index.html">Home</a>
+                <a href="products.html">Products</a>
+                <a href="about.html">About</a>
+                <a href="login.html">Login</a>
+                <a href="cart.html">
+                    Cart (<span id="cart-count">0</span>)
+                </a>
+            </nav>
+
+        </div>
+    </header>
+
+    <!-- Main content -->
+    <main class="checkout-page">
+
+        <section class="products-hero">
+            <div class="products-hero-content">
+
+                <p class="eyebrow">StockWise Store</p>
+
+                <h1>Checkout</h1>
+
+                <p>Complete your information to place your order.</p>
+
+            </div>
+        </section>
+
+        <section class="checkout-container">
+
+            <!-- Customer information -->
+            <div class="checkout-form">
+
+                <h2>Customer Information</h2>
+
+                <form id="checkout-form">
+
+                    <label for="customer-name">Full Name</label>
+                    <input
+                        type="text"
+                        id="customer-name"
+                        name="customerName"
+                        placeholder="Enter your full name"
+                        required
+                    >
+
+                    <label for="customer-email">Email Address</label>
+                    <input
+                        type="email"
+                        id="customer-email"
+                        name="customerEmail"
+                        placeholder="Enter your email"
+                        required
+                    >
+
+                    <label for="customer-phone">Phone Number</label>
+                    <input
+                        type="tel"
+                        id="customer-phone"
+                        name="customerPhone"
+                        placeholder="Enter your phone number"
+                        required
+                    >
+
+                    <label for="customer-address">Delivery Address</label>
+                    <textarea
+                        id="customer-address"
+                        name="customerAddress"
+                        placeholder="Enter your delivery address"
+                        rows="4"
+                        required
+                    ></textarea>
+
+                    <label for="payment-method">Payment Method</label>
+
+                    <select id="payment-method" name="paymentMethod" required>
+                        <option value="">Select payment method</option>
+                        <option value="Cash on Delivery">
+                            Cash on Delivery
+                        </option>
+                        <option value="Bank Transfer">
+                            Bank Transfer
+                        </option>
+                    </select>
+
+                    <button type="submit" id="place-order-button">
+                        Place Order
+                    </button>
+
+                </form>
+
+            </div>
+
+            <!-- Order summary -->
+            <div class="checkout-summary">
+
+                <h2>Your Order</h2>
+
+                <div id="checkout-items"></div>
+
+                <div class="checkout-total">
+                    <p>
+                        Total Items:
+                        <span id="checkout-item-count">0</span>
+                    </p>
+
+                    <h3>
+                        Total:
+                        <span id="checkout-total-price">€0.00</span>
+                    </h3>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="footer-content">
+
+            <p>
+                <strong>StockWise</strong> —
+                Inventory Management System
+            </p>
+
+            <p>Developed by Team ByteStock</p>
+
+            <p>© 2026 StockWise. All rights reserved.</p>
+
+        </div>
+    </footer>
+
+</body>
+</html>

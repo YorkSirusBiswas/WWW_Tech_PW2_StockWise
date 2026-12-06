@@ -1,0 +1,211 @@
+
+/* =====================================
+   STOCKWISE ABOUT PAGE
+===================================== */
+
+body {
+    background: #ffffff;
+    color: #172b4d;
+}
+
+/* About Hero */
+
+.about-hero {
+    background: linear-gradient(135deg, #eaf2ff, #f7faff);
+    padding: 100px 20px;
+    text-align: center;
+}
+
+.about-hero-content {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.about-hero .eyebrow {
+    color: #2864b4;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-size: 13px;
+}
+
+.about-hero h1 {
+    font-size: clamp(36px, 5vw, 52px);
+    font-weight: 800;
+    margin: 18px 0;
+    color: #172b4d;
+}
+
+.about-hero p {
+    color: #64748b;
+    font-size: 18px;
+    line-height: 1.8;
+}
+
+/* General Sections */
+
+.about-container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 75px 25px;
+}
+
+.about-container h2 {
+    color: #172b4d;
+    font-size: 32px;
+    font-weight: 750;
+    margin-bottom: 25px;
+}
+
+.about-container > p {
+    color: #64748b;
+    font-size: 16px;
+    line-height: 1.9;
+    max-width: 850px;
+}
+
+/* Mission Section */
+
+.mission-section {
+    background: #f5f8fd;
+}
+
+.mission-section .about-container {
+    text-align: center;
+}
+
+.mission-section .about-container p {
+    margin: 0 auto;
+    max-width: 750px;
+}
+
+/* Features Section */
+
+.features-section {
+    background: #ffffff;
+}
+
+.about-features-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 25px;
+    margin-top: 35px;
+}
+
+.about-feature-card {
+    background: #ffffff;
+    padding: 30px;
+    border-radius: 14px;
+    border: 1px solid #e5eaf2;
+    box-shadow: 0 5px 18px rgba(23, 43, 77, 0.05);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.about-feature-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 28px rgba(23, 43, 77, 0.10);
+}
+
+.about-feature-card h3 {
+    color: #2457a6;
+    font-size: 20px;
+    margin-bottom: 14px;
+}
+
+.about-feature-card p {
+    color: #64748b;
+    font-size: 15px;
+    line-height: 1.8;
+    margin: 0;
+}
+
+/* Development Team */
+
+.team-section {
+    background: #f5f8fd;
+    text-align: center;
+}
+
+.team-section .eyebrow {
+    color: #2864b4;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-size: 13px;
+}
+
+.team-section h2 {
+    margin-top: 12px;
+}
+
+.team-section .about-container > p {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.team-card {
+    max-width: 550px;
+    margin: 35px auto 0;
+    padding: 40px 30px;
+    background: #ffffff;
+    border-radius: 16px;
+    border: 1px solid #e5eaf2;
+    box-shadow: 0 8px 25px rgba(23, 43, 77, 0.07);
+}
+
+.team-card h3 {
+    color: #2457a6;
+    font-size: 28px;
+    margin-bottom: 18px;
+}
+
+.team-card p {
+    color: #64748b;
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+.team-card .university-name {
+    color: #172b4d;
+    font-weight: 750;
+    font-size: 18px;
+    margin-top: 25px;
+}
+
+/* Responsive Design */
+
+@media (max-width: 768px) {
+
+    .about-hero {
+        padding: 70px 20px;
+    }
+
+    .about-container {
+        padding: 55px 20px;
+    }
+
+    .about-container h2 {
+        font-size: 27px;
+    }
+
+    .about-features-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .team-card {
+        padding: 30px 20px;
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    .about-hero h1 {
+        font-size: 34px;
+    }
+
+    .about-hero p {
+        font-size: 16px;
+    }
+
+}

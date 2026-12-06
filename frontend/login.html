@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Login | StockWise</title>
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="login.css">
+</head>
+
+<body class="login-page">
+
+    <!-- Header -->
+    <header class="site-header">
+        <div class="header-container">
+
+            <a href="index.html" class="logo">StockWise</a>
+
+            <nav class="main-nav" aria-label="Main navigation">
+                <a href="index.html">Home</a>
+                <a href="products.html">Products</a>
+                <a href="about.html">About</a>
+                <a href="login.html" class="active">Login</a>
+                <a href="cart.html" class="cart-link">
+                    Cart (<span id="cart-count">0</span>)
+                </a>
+            </nav>
+
+        </div>
+    </header>
+
+    <!-- Login section -->
+    <main class="login-container">
+
+        <div class="login-card">
+
+            <div class="login-heading">
+                <h1>Welcome Back!</h1>
+                <p>Login to your StockWise account.</p>
+            </div>
+
+            <form id="login-form">
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Enter your email"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Enter your password"
+                        required>
+                </div>
+
+                <div class="login-options">
+
+                    <label class="remember-option">
+                        <input type="checkbox" id="remember-me">
+                        Remember me
+                    </label>
+
+                    <a href="#" class="forgot-password">
+                        Forgot password?
+                    </a>
+
+                </div>
+
+                <button type="submit" class="login-button">
+                    Login
+                </button>
+
+                <p id="login-message" aria-live="polite"></p>
+
+            </form>
+
+            <p class="login-footer">
+                Don't have an account?
+                <a href="#">Contact us</a>
+            </p>
+
+            <div class="admin-login-link">
+                <a href="admin-login.html">
+                    Administrator Login
+                </a>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="footer-content">
+            <p>
+                <strong>StockWise</strong> —
+                Inventory Management System
+            </p>
+            <p>Developed by Team ByteStock</p>
+            <p>© 2026 StockWise. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="cart.js" defer></script>
+
+</body>
+</html>
