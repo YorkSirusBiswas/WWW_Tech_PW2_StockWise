@@ -1,4 +1,3 @@
-
 <?php
 
 // Use stricter session handling.

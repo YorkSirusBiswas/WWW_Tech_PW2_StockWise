@@ -1,6 +1,5 @@
 
 <?php
-
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/auth.php';
 
@@ -25,7 +24,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($user && password_verify($password, $user['password_hash'])) {
 
-        // Create a new session ID after successful login.
         session_regenerate_id(true);
 
         $_SESSION['user_id'] = $user['user_id'];
@@ -33,7 +31,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['email'] = $user['email'];
         $_SESSION['role'] = $user['role'];
 
-        // Generate a fresh CSRF token.
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 
         header('Location: index.php');
@@ -53,30 +50,84 @@ $message = get_flash();
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>StockWise Login</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | StockWise</title>
+
+    <link rel="stylesheet" href="frontend/style.css">
+    <link rel="stylesheet" href="frontend/login.css">
 </head>
-<body>
 
-<h1>Login to StockWise</h1>
+<body class="login-page">
 
-<p><?= e($message) ?></p>
+<header class="site-header">
+    <div class="header-container">
+        <a href="frontend/index.html" class="logo">StockWise</a>
 
-<form method="POST">
+        <nav class="main-nav">
+            <a href="frontend/index.html">Home</a>
+            <a href="frontend/products.php">Products</a>
+            <a href="register.php">Register</a>
+        </nav>
+    </div>
+</header>
 
-    <input type="hidden" name="csrf_token"
-           value="<?= e(csrf_token()) ?>">
+<main class="login-container">
+    <div class="login-card">
 
-    <label>Email</label>
-    <input type="email" name="email" required>
+        <div class="login-heading">
+            <h1>Welcome Back</h1>
+            <p>Login to your StockWise account.</p>
+        </div>
 
-    <label>Password</label>
-    <input type="password" name="password" required>
+        <?php if ($message): ?>
+            <p role="alert"><?= e($message) ?></p>
+        <?php endif; ?>
 
-    <button type="submit">Login</button>
+        <form method="POST" action="login.php">
 
-</form>
+            <input type="hidden"
+                   name="csrf_token"
+                   value="<?= e(csrf_token()) ?>">
 
-<p><a href="register.php">Create an account</a></p>
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email"
+                       id="email"
+                       name="email"
+                       placeholder="Enter your email"
+                       required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password"
+                       id="password"
+                       name="password"
+                       placeholder="Enter your password"
+                       required>
+            </div>
+
+            <button type="submit" class="login-button">
+                Login
+            </button>
+
+        </form>
+
+        <p class="login-footer">
+            Don't have an account?
+            <a href="register.php">Create an account</a>
+        </p>
+
+    </div>
+</main>
+
+<footer class="site-footer">
+    <div class="footer-content">
+        <p><strong>StockWise</strong> — Inventory Management System</p>
+        <p>Developed by Team ByteStock</p>
+        <p>© 2026 StockWise. All rights reserved.</p>
+    </div>
+</footer>
 
 </body>
 </html>

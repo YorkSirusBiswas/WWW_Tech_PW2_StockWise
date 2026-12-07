@@ -103,7 +103,7 @@
 
 /* Confirmed products */
 
-.confirmed-item {
+.checkout-product {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -112,19 +112,19 @@
     border-bottom: 1px solid #e5eaf2;
 }
 
-.confirmed-item h3 {
+.checkout-product h4 {
     color: #172b4d;
     font-size: 16px;
     margin: 0 0 6px;
 }
 
-.confirmed-item p {
+.checkout-product p {
     color: #64748b;
     font-size: 14px;
-    margin: 0;
+    margin: 5px 0;
 }
 
-.confirmed-item strong {
+.checkout-product > strong {
     color: #173b75;
     white-space: nowrap;
 }
@@ -148,7 +148,7 @@
     font-size: 23px;
 }
 
-/* Navigation buttons */
+/* Navigation button */
 
 .confirmation-actions {
     display: flex;
@@ -157,8 +157,7 @@
     margin-top: 32px;
 }
 
-.continue-shopping,
-.view-orders {
+.continue-shopping {
     flex: 1;
     text-align: center;
     text-decoration: none;
@@ -166,24 +165,12 @@
     border-radius: 8px;
     font-weight: 600;
     transition: 0.2s;
-}
-
-.continue-shopping {
     background: #2563eb;
     color: white;
 }
 
 .continue-shopping:hover {
     background: #173b75;
-}
-
-.view-orders {
-    background: #edf2fa;
-    color: #173b75;
-}
-
-.view-orders:hover {
-    background: #dce6f5;
 }
 
 /* Mobile */

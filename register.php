@@ -1,6 +1,5 @@
 
 <?php
-
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/auth.php';
 
@@ -13,43 +12,58 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $name = trim($_POST['full_name'] ?? '');
-    $email = trim($_POST['email'] ?? '');
+    $email = strtolower(trim($_POST['email'] ?? ''));
     $password = $_POST['password'] ?? '';
     $confirm = $_POST['confirm_password'] ?? '';
 
-    if ($name === '' || strlen($name) > 100 ||
+    // Validate registration details.
+    if (
+        $name === '' ||
+        strlen($name) > 100 ||
         !filter_var($email, FILTER_VALIDATE_EMAIL) ||
         strlen($email) > 150 ||
-        strlen($password) < 8 || strlen($password) > 72 ||
-        $password !== $confirm) {
+        strlen($password) < 8 ||
+        strlen($password) > 72 ||
+        $password !== $confirm
+    ) {
+        set_flash(
+            'Please check your details. Password must be at least 8 characters and match.'
+        );
 
-        set_flash('Please check your registration details.');
+        header('Location: register.php');
+        exit;
+    }
+
+    // Check whether email already exists.
+    $stmt = $pdo->prepare(
+        "SELECT user_id FROM users WHERE email = ?"
+    );
+
+    $stmt->execute([$email]);
+
+    if ($stmt->fetch()) {
+
+        set_flash('Email is already registered.');
 
     } else {
 
-        $check = $pdo->prepare(
-            "SELECT user_id FROM users WHERE email = ?"
+        // Create customer account with hashed password.
+        $stmt = $pdo->prepare(
+            "INSERT INTO users
+             (full_name, email, password_hash, role)
+             VALUES (?, ?, ?, 'customer')"
         );
-        $check->execute([$email]);
 
-        if ($check->fetch()) {
-            set_flash('Email is already registered.');
-        } else {
+        $stmt->execute([
+            $name,
+            $email,
+            password_hash($password, PASSWORD_DEFAULT)
+        ]);
 
-            $hash = password_hash($password, PASSWORD_DEFAULT);
+        set_flash('Registration successful. Please log in.');
 
-            $stmt = $pdo->prepare(
-                "INSERT INTO users
-                (full_name, email, password_hash, role)
-                VALUES (?, ?, ?, 'customer')"
-            );
-
-            $stmt->execute([$name, $email, $hash]);
-
-            set_flash('Registration successful. Please log in.');
-            header('Location: login.php');
-            exit;
-        }
+        header('Location: login.php');
+        exit;
     }
 
     header('Location: register.php');
@@ -61,40 +75,142 @@ $message = get_flash();
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <title>StockWise Registration</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Register | StockWise</title>
+
+    <link rel="stylesheet" href="frontend/style.css">
+    <link rel="stylesheet" href="frontend/login.css">
 </head>
-<body>
 
-<h1>Create Customer Account</h1>
+<body class="login-page">
 
-<p><?= e($message) ?></p>
+<header class="site-header">
 
-<form method="POST">
+    <div class="header-container">
 
-    <input type="hidden" name="csrf_token"
-           value="<?= e(csrf_token()) ?>">
+        <a href="frontend/index.html" class="logo">StockWise</a>
 
-    <label>Full Name</label>
-    <input type="text" name="full_name" maxlength="100" required>
+        <nav class="main-nav">
+            <a href="frontend/index.html">Home</a>
+            <a href="frontend/products.php">Products</a>
+            <a href="login.php">Login</a>
+        </nav>
 
-    <label>Email</label>
-    <input type="email" name="email" maxlength="150" required>
+    </div>
 
-    <label>Password</label>
-    <input type="password" name="password"
-           minlength="8" maxlength="72" required>
+</header>
 
-    <label>Confirm Password</label>
-    <input type="password" name="confirm_password"
-           minlength="8" maxlength="72" required>
+<main class="login-container">
 
-    <button type="submit">Register</button>
+    <div class="login-card">
 
-</form>
+        <div class="login-heading">
+            <h1>Create Account</h1>
+            <p>Register for your StockWise customer account.</p>
+        </div>
 
-<p><a href="login.php">Already have an account? Login</a></p>
+        <?php if ($message): ?>
+            <p role="alert"><?= e($message) ?></p>
+        <?php endif; ?>
+
+        <form method="POST" action="register.php">
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="<?= e(csrf_token()) ?>"
+            >
+
+            <div class="form-group">
+
+                <label for="full_name">Full Name</label>
+
+                <input
+                    type="text"
+                    id="full_name"
+                    name="full_name"
+                    maxlength="100"
+                    placeholder="Enter your full name"
+                    required
+                >
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="email">Email Address</label>
+
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    maxlength="150"
+                    placeholder="Enter your email"
+                    required
+                >
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="password">Password</label>
+
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    minlength="8"
+                    maxlength="72"
+                    placeholder="Minimum 8 characters"
+                    required
+                >
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="confirm_password">Confirm Password</label>
+
+                <input
+                    type="password"
+                    id="confirm_password"
+                    name="confirm_password"
+                    minlength="8"
+                    maxlength="72"
+                    placeholder="Confirm your password"
+                    required
+                >
+
+            </div>
+
+            <button type="submit" class="login-button">
+                Create Account
+            </button>
+
+        </form>
+
+        <p class="login-footer">
+            Already have an account?
+            <a href="login.php">Login</a>
+        </p>
+
+    </div>
+
+</main>
+
+<footer class="site-footer">
+
+    <div class="footer-content">
+        <p><strong>StockWise</strong> — Inventory Management System</p>
+        <p>Developed by Team ByteStock</p>
+        <p>© 2026 StockWise. All rights reserved.</p>
+    </div>
+
+</footer>
 
 </body>
 </html>

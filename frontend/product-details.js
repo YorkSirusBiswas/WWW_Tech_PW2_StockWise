@@ -1,21 +1,9 @@
 
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", async function () {
 
-    // Get products from Admin Dashboard
-    const products = JSON.parse(
-        localStorage.getItem("stockwiseProducts")
-    ) || [];
-
-    // Get product ID from URL
     const params = new URLSearchParams(window.location.search);
-    const productId = params.get("id") || "1";
+    const productId = params.get("id");
 
-    // Find the selected product
-    const product = products.find(function (item) {
-        return String(item.id) === String(productId);
-    });
-
-    // Get HTML elements
     const image = document.getElementById("detail-image");
     const category = document.getElementById("detail-category");
     const name = document.getElementById("detail-name");
@@ -25,47 +13,105 @@ document.addEventListener("DOMContentLoaded", function () {
     const quantity = document.getElementById("quantity");
     const addToCartButton = document.getElementById("detail-add-to-cart");
 
-    // Check if product exists
-    if (!product) {
-
+    function showError(message) {
         name.textContent = "Product not found";
-        description.textContent = "This product could not be found.";
-
+        description.textContent = message;
         image.style.display = "none";
         price.textContent = "";
         stock.textContent = "";
-
         quantity.disabled = true;
         addToCartButton.disabled = true;
+    }
 
+    if (!productId || !/^[1-9]\d*$/.test(productId)) {
+        showError("Invalid product ID.");
         return;
     }
 
-    // Display product information
-    image.src = product.image || "images/headphones.png";
-    image.alt = product.name;
+    try {
+        const response = await fetch(
+            "product-details-data.php?id=" + encodeURIComponent(productId)
+        );
 
-    category.textContent = product.category;
-    name.textContent = product.name;
-    description.textContent = product.description || "";
-    price.textContent = "€" + Number(product.price).toFixed(2);
+        if (!response.ok) {
+            throw new Error("Product could not be found.");
+        }
 
-    // Display stock information
-    stock.textContent = product.stock > 0
-        ? "In Stock: " + product.stock + " available"
-        : "Out of Stock";
+        const product = await response.json();
 
-    // Set quantity limits
-    quantity.min = 1;
-    quantity.max = product.stock;
+        if (!product || !product.name) {
+            throw new Error("Invalid product data.");
+        }
 
-    // Disable button if product is out of stock
-    if (product.stock <= 0) {
+        // Save database product in localStorage for cart.js
+        const productsKey = "stockwiseProducts";
 
-        quantity.disabled = true;
-        addToCartButton.disabled = true;
-        addToCartButton.textContent = "Out of Stock";
+        let products = [];
 
+        try {
+            products = JSON.parse(localStorage.getItem(productsKey)) || [];
+        } catch {
+            products = [];
+        }
+
+        const cartProduct = {
+            id: product.id ?? productId,
+            name: product.name,
+            category: product.category || "",
+            price: Number(product.price),
+            stock: Number(product.stock),
+            description: product.description || "",
+            image: product.image || "images/headphones.png"
+        };
+
+        const existingIndex = products.findIndex(function (item) {
+            return String(item.id) === String(cartProduct.id);
+        });
+
+        if (existingIndex >= 0) {
+            products[existingIndex] = cartProduct;
+        } else {
+            products.push(cartProduct);
+        }
+
+        localStorage.setItem(productsKey, JSON.stringify(products));
+
+        // Display product information
+        image.src = cartProduct.image;
+        image.alt = cartProduct.name;
+
+        image.onerror = function () {
+            this.onerror = null;
+            this.src = "images/headphones.png";
+        };
+
+        category.textContent = cartProduct.category;
+        name.textContent = cartProduct.name;
+        description.textContent = cartProduct.description;
+        price.textContent = "€" + cartProduct.price.toFixed(2);
+
+        stock.textContent = cartProduct.stock > 0
+            ? "In Stock: " + cartProduct.stock + " available"
+            : "Out of Stock";
+
+        // Set quantity limits
+        quantity.min = 1;
+        quantity.max = cartProduct.stock;
+        quantity.value = 1;
+
+        if (cartProduct.stock <= 0) {
+            quantity.disabled = true;
+            addToCartButton.disabled = true;
+            addToCartButton.textContent = "Out of Stock";
+        } else {
+            quantity.disabled = false;
+            addToCartButton.disabled = false;
+            addToCartButton.textContent = "Add to Cart";
+        }
+
+    } catch (error) {
+        showError("This product could not be loaded.");
+        console.error("Product details error:", error);
     }
 
 });

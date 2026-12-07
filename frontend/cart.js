@@ -1,35 +1,40 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
-    // Prevent the cart code from running twice
-    if (window.stockwiseCartInitialized) {
-        return;
-    }
-
+    if (window.stockwiseCartInitialized) return;
     window.stockwiseCartInitialized = true;
 
     const CART_KEY = "stockwiseCart";
     const PRODUCTS_KEY = "stockwiseProducts";
 
-    // Get saved products
     function getProducts() {
-        return JSON.parse(localStorage.getItem(PRODUCTS_KEY)) || [];
+        try {
+            return JSON.parse(localStorage.getItem(PRODUCTS_KEY)) || [];
+        } catch {
+            return [];
+        }
     }
 
-    // Get saved cart
     function getCart() {
-        return JSON.parse(localStorage.getItem(CART_KEY)) || [];
+        try {
+            return JSON.parse(localStorage.getItem(CART_KEY)) || [];
+        } catch {
+            return [];
+        }
     }
 
-    // Save cart
     function saveCart(cart) {
         localStorage.setItem(CART_KEY, JSON.stringify(cart));
         updateCartCount();
     }
 
-    // Update cart count
-    function updateCartCount() {
+    function getProduct(productId) {
+        return getProducts().find(function (product) {
+            return String(product.id) === String(productId);
+        });
+    }
 
+    function updateCartCount() {
         const cart = getCart();
 
         const count = cart.reduce(function (total, item) {
@@ -43,17 +48,24 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Add product to cart
     function addProduct(product, quantity) {
-
         const cart = getCart();
 
         const existingProduct = cart.find(function (item) {
             return String(item.id) === String(product.id);
         });
 
+        const currentQuantity = existingProduct
+            ? Number(existingProduct.quantity)
+            : 0;
+
+        if (currentQuantity + quantity > Number(product.stock)) {
+            alert("Not enough stock available.");
+            return;
+        }
+
         if (existingProduct) {
-            existingProduct.quantity += quantity;
+            existingProduct.quantity = currentQuantity + quantity;
         } else {
             cart.push({
                 id: product.id,
@@ -65,30 +77,20 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         saveCart(cart);
-
         alert(product.name + " added to your cart!");
     }
 
-    // Add products from the product catalogue
+    // Add products from catalogue
     document.addEventListener("click", function (event) {
 
         const button = event.target.closest(".add-to-cart-btn");
 
-        if (!button) {
-            return;
-        }
+        if (!button) return;
 
         const card = button.closest(".product-card");
+        if (!card) return;
 
-        if (!card) {
-            return;
-        }
-
-        const productId = card.dataset.id;
-
-        const product = getProducts().find(function (item) {
-            return String(item.id) === String(productId);
-        });
+        const product = getProduct(card.dataset.id);
 
         if (!product) {
             alert("Product could not be found.");
@@ -100,26 +102,10 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        const cart = getCart();
-
-        const existingProduct = cart.find(function (item) {
-            return String(item.id) === String(product.id);
-        });
-
-        const currentQuantity = existingProduct
-            ? existingProduct.quantity
-            : 0;
-
-        if (currentQuantity + 1 > Number(product.stock)) {
-            alert("Not enough stock available.");
-            return;
-        }
-
         addProduct(product, 1);
-
     });
 
-    // Add products from the product details page
+    // Add product from details page
     const detailButton = document.getElementById("detail-add-to-cart");
 
     if (detailButton) {
@@ -131,10 +117,7 @@ document.addEventListener("DOMContentLoaded", function () {
             ).get("id");
 
             const quantityInput = document.getElementById("quantity");
-
-            const product = getProducts().find(function (item) {
-                return String(item.id) === String(productId);
-            });
+            const product = getProduct(productId);
 
             if (!product) {
                 alert("Product could not be found.");
@@ -142,38 +125,21 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             const quantity = Number(quantityInput.value);
-            const availableStock = Number(product.stock);
 
             if (
                 !Number.isInteger(quantity) ||
                 quantity < 1 ||
-                quantity > availableStock
+                quantity > Number(product.stock)
             ) {
                 alert("Please enter a valid quantity.");
                 return;
             }
 
-            const cart = getCart();
-
-            const existingProduct = cart.find(function (item) {
-                return String(item.id) === String(product.id);
-            });
-
-            const currentQuantity = existingProduct
-                ? existingProduct.quantity
-                : 0;
-
-            if (currentQuantity + quantity > availableStock) {
-                alert("Not enough stock available.");
-                return;
-            }
-
             addProduct(product, quantity);
-
         });
     }
 
-    // Display products on the shopping cart page
+    // Display shopping cart
     const cartItems = document.getElementById("cart-items");
 
     if (cartItems) {
@@ -184,14 +150,11 @@ document.addEventListener("DOMContentLoaded", function () {
         function displayCart() {
 
             const cart = getCart();
-
             cartItems.innerHTML = "";
 
             if (cart.length === 0) {
-
                 if (emptyCart) emptyCart.hidden = false;
                 if (cartSummary) cartSummary.hidden = true;
-
                 return;
             }
 
@@ -204,7 +167,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 row.className = "cart-item";
 
                 const image = document.createElement("img");
-                image.src = item.image;
+                image.src = item.image || "images/headphones.png";
                 image.alt = item.name;
 
                 const name = document.createElement("h3");
@@ -226,30 +189,48 @@ document.addEventListener("DOMContentLoaded", function () {
                 const subtotal = document.createElement("p");
                 subtotal.textContent =
                     "Subtotal: €" +
-                    (item.price * item.quantity).toFixed(2);
+                    (Number(item.price) * Number(item.quantity)).toFixed(2);
 
                 const removeButton = document.createElement("button");
                 removeButton.type = "button";
                 removeButton.textContent = "Remove";
 
-                // Update quantity
+                // Update quantity and check available stock
                 quantity.addEventListener("change", function () {
 
                     const newQuantity = Number(quantity.value);
+                    const product = getProduct(item.id);
 
                     if (
                         !Number.isInteger(newQuantity) ||
                         newQuantity < 1
                     ) {
-                        quantity.value = item.quantity;
+                        alert("Please enter a valid quantity.");
+                        displayCart();
                         return;
                     }
 
-                    item.quantity = newQuantity;
+                    if (
+                        product &&
+                        newQuantity > Number(product.stock)
+                    ) {
+                        alert("Only " + product.stock + " items are available.");
+                        displayCart();
+                        return;
+                    }
 
-                    saveCart(cart);
+                    const updatedCart = getCart();
+
+                    const cartProduct = updatedCart.find(function (p) {
+                        return String(p.id) === String(item.id);
+                    });
+
+                    if (cartProduct) {
+                        cartProduct.quantity = newQuantity;
+                    }
+
+                    saveCart(updatedCart);
                     displayCart();
-
                 });
 
                 // Remove product
@@ -261,7 +242,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
                     saveCart(updatedCart);
                     displayCart();
-
                 });
 
                 row.appendChild(image);
@@ -272,56 +252,55 @@ document.addEventListener("DOMContentLoaded", function () {
                 row.appendChild(removeButton);
 
                 cartItems.appendChild(row);
-
             });
 
-            // Calculate total items
             const totalItems = cart.reduce(function (total, item) {
-                return total + item.quantity;
+                return total + Number(item.quantity);
             }, 0);
 
-            // Calculate total price
             const totalPrice = cart.reduce(function (total, item) {
-                return total + item.price * item.quantity;
+                return total +
+                    Number(item.price) * Number(item.quantity);
             }, 0);
 
-            document.getElementById("total-items").textContent =
-                totalItems;
+            const totalItemsElement =
+                document.getElementById("total-items");
 
-            document.getElementById("total-price").textContent =
-                "€" + totalPrice.toFixed(2);
+            const totalPriceElement =
+                document.getElementById("total-price");
+
+            if (totalItemsElement) {
+                totalItemsElement.textContent = totalItems;
+            }
+
+            if (totalPriceElement) {
+                totalPriceElement.textContent =
+                    "€" + totalPrice.toFixed(2);
+            }
         }
 
         // Clear cart
         const clearButton = document.getElementById("clear-cart");
 
         if (clearButton) {
-
             clearButton.addEventListener("click", function () {
-
                 saveCart([]);
                 displayCart();
-
             });
         }
 
-        // Go to checkout
+        // Go to PHP checkout page
         const checkoutButton =
             document.getElementById("checkout-button");
 
         if (checkoutButton) {
-
             checkoutButton.addEventListener("click", function () {
-
-                window.location.href = "checkout.html";
-
+                window.location.href = "checkout.php";
             });
         }
 
         displayCart();
     }
 
-    // Update cart count when page loads
     updateCartCount();
-
 });

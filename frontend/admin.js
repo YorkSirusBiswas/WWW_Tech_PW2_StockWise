@@ -1,583 +1,580 @@
 
 document.addEventListener("DOMContentLoaded", function () {
+    const API_URL = "admin-api.php";
 
-    // =====================================
-    // STOCKWISE ADMIN DASHBOARD
-    // =====================================
+    // CSRF token from admin.php
+    const csrfToken =
+        document.querySelector('meta[name="csrf-token"]')?.content || "";
 
-    const PRODUCTS_KEY = "stockwiseProducts";
-    const ORDERS_KEY = "stockwiseOrders";
-    const MAX_IMAGE_SIZE = 1024 * 1024; // 1 MB
+    // HTML elements
+    const productForm = document.getElementById("product-form");
+    const formContainer = document.getElementById("product-form-container");
+    const addButton = document.getElementById("add-product-button");
+    const cancelButton = document.getElementById("cancel-product");
+    const imageInput = document.getElementById("product-image");
+    const imagePreview = document.getElementById("image-preview");
+    const productTable = document.getElementById("admin-product-list");
+    const orderTable = document.getElementById("admin-order-list");
+    const inventoryContainer = document.getElementById("inventory-list");
+    const saveButton = document.getElementById("save-product-button");
 
-    // Default products
-    const defaultProducts = [
-        {
-            id: 1,
-            name: "Wireless Headphones",
-            category: "Electronics",
-            price: 49.99,
-            stock: 15,
-            description: "High-quality wireless headphones.",
-            image: "images/headphones.png"
-        },
-        {
-            id: 2,
-            name: "Smart Watch",
-            category: "Accessories",
-            price: 79.99,
-            stock: 8,
-            description: "Smart watch with useful features.",
-            image: "images/watch.png"
-        },
-        {
-            id: 3,
-            name: "Desk Organizer",
-            category: "Office",
-            price: 19.99,
-            stock: 20,
-            description: "Organizer for your workspace.",
-            image: "images/organizer.png"
-        }
+    let editingProductId = null;
+    let products = [];
+
+    const orderStatuses = [
+        "Pending",
+        "Processing",
+        "Shipped",
+        "Completed",
+        "Cancelled"
     ];
 
-    // Load shared products
-    let products = JSON.parse(localStorage.getItem(PRODUCTS_KEY));
-
-    if (!products) {
-        products = defaultProducts;
-        saveProducts();
+    // Escape values before displaying database content in HTML.
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, function (char) {
+            return {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            }[char];
+        });
     }
 
-    let editingId = null;
+    // Format prices in euros.
+    function money(value) {
+        return "€" + Number(value || 0).toFixed(2);
+    }
 
-    // Get HTML elements
-    const productForm = document.getElementById("product-form");
-    const productImage = document.getElementById("product-image");
-    const imagePreview = document.getElementById("image-preview");
-    const formContainer = document.getElementById("product-form-container");
-    const addProductButton = document.getElementById("add-product-button");
+    // Send requests to admin-api.php.
+    // Return the complete response so both data and message are available.
+    async function apiRequest(action, options = {}) {
+        const response = await fetch(
+            `${API_URL}?action=${encodeURIComponent(action)}`,
+            options
+        );
 
-    // =====================================
-    // SAVE PRODUCTS
-    // =====================================
+        let result;
 
-    function saveProducts() {
         try {
-            localStorage.setItem(PRODUCTS_KEY, JSON.stringify(products));
-            return true;
+            result = await response.json();
+        } catch {
+            throw new Error("The server returned an invalid response.");
+        }
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Request failed.");
+        }
+
+        return result;
+    }
+
+    // Create a secure POST request body.
+    function createPostBody(data) {
+        const body = new URLSearchParams();
+
+        body.append("csrf_token", csrfToken);
+
+        Object.entries(data).forEach(([key, value]) => {
+            body.append(key, value);
+        });
+
+        return body;
+    }
+
+    // Load dashboard statistics.
+    async function loadStatistics() {
+        try {
+            const response = await apiRequest("stats");
+            const stats = response.data;
+
+            if (!stats) {
+                throw new Error("Statistics could not be loaded.");
+            }
+
+            document.getElementById("total-products").textContent =
+                stats.total_products;
+
+            document.getElementById("total-orders").textContent =
+                stats.total_orders;
+
+            document.getElementById("total-stock").textContent =
+                stats.total_stock;
+
+            document.getElementById("low-stock").textContent =
+                stats.low_stock;
+
         } catch (error) {
-            alert("Storage is full. Please use a smaller product image.");
-            return false;
+            console.error("Statistics error:", error);
         }
     }
 
-    // =====================================
-    // IMAGE UPLOAD AND PREVIEW
-    // =====================================
+    // Load products from the database.
+    async function loadProducts() {
+        try {
+            const response = await apiRequest("products");
+            products = Array.isArray(response.data) ? response.data : [];
 
-    function readImage(file) {
+            renderProducts();
 
-        return new Promise(function (resolve, reject) {
+        } catch (error) {
+            console.error("Product loading error:", error);
 
-            const reader = new FileReader();
-
-            reader.onload = function () {
-                resolve(reader.result);
-            };
-
-            reader.onerror = function () {
-                reject(new Error("Could not read the selected image."));
-            };
-
-            reader.readAsDataURL(file);
-        });
+            if (productTable) {
+                productTable.innerHTML =
+                    `<tr><td colspan="6">${escapeHTML(error.message)}</td></tr>`;
+            }
+        }
     }
 
-    if (productImage) {
-
-        productImage.addEventListener("change", function () {
-
-            const file = productImage.files[0];
-
-            if (!file) {
-                return;
-            }
-
-            if (!file.type.startsWith("image/")) {
-                alert("Please select a valid image.");
-                productImage.value = "";
-                return;
-            }
-
-            if (file.size > MAX_IMAGE_SIZE) {
-                alert("Image must be smaller than 1 MB.");
-                productImage.value = "";
-                return;
-            }
-
-            const reader = new FileReader();
-
-            reader.onload = function () {
-                imagePreview.src = reader.result;
-                imagePreview.style.display = "block";
-            };
-
-            reader.readAsDataURL(file);
-        });
-    }
-
-    // =====================================
-    // DISPLAY PRODUCTS
-    // =====================================
-
+    // Display products in the product table.
     function renderProducts() {
-
-        const productList = document.getElementById("admin-product-list");
-
-        if (!productList) return;
-
-        productList.innerHTML = "";
-
-        products.forEach(function (product) {
-
-            const row = document.createElement("tr");
-
-            const idCell = document.createElement("td");
-            idCell.textContent = product.id;
-
-            const nameCell = document.createElement("td");
-
-            const thumbnail = document.createElement("img");
-            thumbnail.src = product.image || "images/headphones.png";
-            thumbnail.alt = product.name;
-            thumbnail.style.width = "40px";
-            thumbnail.style.height = "40px";
-            thumbnail.style.objectFit = "contain";
-            thumbnail.style.marginRight = "10px";
-            thumbnail.style.verticalAlign = "middle";
-
-            nameCell.appendChild(thumbnail);
-            nameCell.appendChild(document.createTextNode(product.name));
-
-            const categoryCell = document.createElement("td");
-            categoryCell.textContent = product.category;
-
-            const priceCell = document.createElement("td");
-            priceCell.textContent =
-                "€" + Number(product.price).toFixed(2);
-
-            const stockCell = document.createElement("td");
-            stockCell.textContent = product.stock;
-
-            const actionsCell = document.createElement("td");
-
-            const editButton = document.createElement("button");
-            editButton.textContent = "Edit";
-            editButton.type = "button";
-
-            editButton.addEventListener("click", function () {
-                editProduct(product.id);
-            });
-
-            const deleteButton = document.createElement("button");
-            deleteButton.textContent = "Delete";
-            deleteButton.type = "button";
-
-            deleteButton.addEventListener("click", function () {
-                deleteProduct(product.id);
-            });
-
-            actionsCell.appendChild(editButton);
-            actionsCell.appendChild(deleteButton);
-
-            row.appendChild(idCell);
-            row.appendChild(nameCell);
-            row.appendChild(categoryCell);
-            row.appendChild(priceCell);
-            row.appendChild(stockCell);
-            row.appendChild(actionsCell);
-
-            productList.appendChild(row);
-        });
-
-        updateDashboard();
-        renderInventory();
-    }
-
-    // =====================================
-    // UPDATE DASHBOARD STATISTICS
-    // =====================================
-
-    function updateDashboard() {
-
-        document.getElementById("total-products").textContent =
-            products.length;
-
-        const totalStock = products.reduce(function (total, product) {
-            return total + Number(product.stock);
-        }, 0);
-
-        document.getElementById("total-stock").textContent =
-            totalStock;
-
-        const lowStock = products.filter(function (product) {
-            return Number(product.stock) <= 5;
-        }).length;
-
-        document.getElementById("low-stock").textContent =
-            lowStock;
-
-        const orders = JSON.parse(
-            localStorage.getItem(ORDERS_KEY)
-        ) || [];
-
-        document.getElementById("total-orders").textContent =
-            orders.length;
-    }
-
-    // =====================================
-    // ADD OR UPDATE PRODUCT
-    // =====================================
-
-    if (productForm) {
-
-        productForm.addEventListener("submit", async function (event) {
-
-            event.preventDefault();
-
-            const name =
-                document.getElementById("product-name").value.trim();
-
-            const category =
-                document.getElementById("product-category").value;
-
-            const price =
-                Number(document.getElementById("product-price").value);
-
-            const stock =
-                Number(document.getElementById("product-stock").value);
-
-            const description =
-                document.getElementById("product-description").value.trim();
-
-            const selectedFile = productImage.files[0];
-
-            if (
-                !name ||
-                !category ||
-                !Number.isFinite(price) ||
-                price <= 0 ||
-                !Number.isInteger(stock) ||
-                stock < 0 ||
-                !description
-            ) {
-                alert("Please enter valid product information.");
-                return;
-            }
-
-            // Validate selected image
-            if (selectedFile) {
-
-                if (!selectedFile.type.startsWith("image/")) {
-                    alert("Please select a valid image.");
-                    return;
-                }
-
-                if (selectedFile.size > MAX_IMAGE_SIZE) {
-                    alert("Image must be smaller than 1 MB.");
-                    return;
-                }
-            }
-
-            try {
-
-                // Keep existing image when editing without a new upload
-                let image = "";
-
-                if (editingId !== null) {
-
-                    const existingProduct = products.find(function (product) {
-                        return Number(product.id) === Number(editingId);
-                    });
-
-                    image = existingProduct ? existingProduct.image : "";
-                }
-
-                // Read newly selected image
-                if (selectedFile) {
-                    image = await readImage(selectedFile);
-                }
-
-                // Update existing product
-                if (editingId !== null) {
-
-                    products = products.map(function (product) {
-
-                        if (Number(product.id) === Number(editingId)) {
-
-                            return {
-                                ...product,
-                                name: name,
-                                category: category,
-                                price: price,
-                                stock: stock,
-                                description: description,
-                                image: image
-                            };
-                        }
-
-                        return product;
-                    });
-
-                } else {
-
-                    // Create new product
-                    const newProduct = {
-                        id: products.length
-                            ? Math.max(...products.map(function (product) {
-                                return Number(product.id);
-                            })) + 1
-                            : 1,
-
-                        name: name,
-                        category: category,
-                        price: price,
-                        stock: stock,
-                        description: description,
-                        image: image || "images/headphones.png"
-                    };
-
-                    products.push(newProduct);
-                }
-
-                // Save products
-                if (!saveProducts()) {
-                    products = JSON.parse(
-                        localStorage.getItem(PRODUCTS_KEY)
-                    ) || [];
-
-                    return;
-                }
-
-                // Reset form
-                productForm.reset();
-
-                imagePreview.src = "";
-                imagePreview.style.display = "none";
-
-                editingId = null;
-
-                formContainer.hidden = true;
-
-                addProductButton.textContent = "+ Add Product";
-
-                renderProducts();
-
-                alert("Product saved successfully!");
-
-            } catch (error) {
-
-                alert("There was a problem uploading the image.");
-
-            }
-
-        });
-    }
-
-    // =====================================
-    // EDIT PRODUCT
-    // =====================================
-
-    function editProduct(id) {
-
-        const product = products.find(function (item) {
-            return Number(item.id) === Number(id);
-        });
-
-        if (!product) return;
-
-        editingId = product.id;
-
-        document.getElementById("product-name").value = product.name;
-        document.getElementById("product-category").value = product.category;
-        document.getElementById("product-price").value = product.price;
-        document.getElementById("product-stock").value = product.stock;
-        document.getElementById("product-description").value =
-            product.description;
-
-        // Clear file input
-        productImage.value = "";
-
-        // Show current product image
-        if (product.image) {
-            imagePreview.src = product.image;
-            imagePreview.style.display = "block";
-        } else {
-            imagePreview.style.display = "none";
-        }
-
-        formContainer.hidden = false;
-        addProductButton.textContent = "Update Product";
-
-        formContainer.scrollIntoView({
-            behavior: "smooth"
-        });
-    }
-
-    // =====================================
-    // DELETE PRODUCT
-    // =====================================
-
-    function deleteProduct(id) {
-
-        if (!confirm("Are you sure you want to delete this product?")) {
+        if (!productTable) return;
+
+        if (!products.length) {
+            productTable.innerHTML =
+                '<tr><td colspan="6">No products found.</td></tr>';
             return;
         }
 
-        products = products.filter(function (product) {
-            return Number(product.id) !== Number(id);
-        });
+        productTable.innerHTML = products.map(product => `
+            <tr>
+                <td>${Number(product.product_id)}</td>
+                <td>${escapeHTML(product.product_name)}</td>
+                <td>${escapeHTML(product.category_name)}</td>
+                <td>${money(product.price)}</td>
+                <td>${Number(product.stock_quantity)}</td>
+                <td>
+                    <button
+                        type="button"
+                        class="edit-product"
+                        data-id="${Number(product.product_id)}"
+                    >Edit</button>
 
-        if (!saveProducts()) return;
-
-        renderProducts();
+                    <button
+                        type="button"
+                        class="delete-product"
+                        data-id="${Number(product.product_id)}"
+                    >Delete</button>
+                </td>
+            </tr>
+        `).join("");
     }
 
-    // =====================================
-    // ADD PRODUCT BUTTON
-    // =====================================
-
-    addProductButton.addEventListener("click", function () {
-
-        editingId = null;
-
-        productForm.reset();
-
-        imagePreview.src = "";
-        imagePreview.style.display = "none";
-
-        formContainer.hidden = false;
-
-        this.textContent = "Save Product";
-
-        formContainer.scrollIntoView({
-            behavior: "smooth"
-        });
-    });
-
-    // =====================================
-    // CANCEL BUTTON
-    // =====================================
-
-    document.getElementById("cancel-product").addEventListener(
-        "click",
-        function () {
-
+    // Reset and close the product form.
+    function closeProductForm() {
+        if (productForm) {
             productForm.reset();
+        }
 
-            editingId = null;
+        editingProductId = null;
 
+        if (saveButton) {
+            saveButton.textContent = "Save Product";
+            saveButton.disabled = false;
+        }
+
+        if (imagePreview) {
             imagePreview.src = "";
             imagePreview.style.display = "none";
+        }
 
+        if (formContainer) {
             formContainer.hidden = true;
-
-            addProductButton.textContent = "+ Add Product";
         }
-    );
-
-    // =====================================
-    // DISPLAY INVENTORY
-    // =====================================
-
-    function renderInventory() {
-
-        const inventoryList =
-            document.getElementById("inventory-list");
-
-        if (!inventoryList) return;
-
-        inventoryList.innerHTML = "";
-
-        products.forEach(function (product) {
-
-            const row = document.createElement("p");
-
-            const status = Number(product.stock) <= 5
-                ? "Low Stock"
-                : "Available";
-
-            row.textContent =
-                product.name + " — " +
-                product.stock + " units — " + status;
-
-            inventoryList.appendChild(row);
-        });
     }
 
-    // =====================================
-    // DISPLAY ORDERS
-    // =====================================
+    // Open the form for adding a product.
+    addButton?.addEventListener("click", function () {
+        closeProductForm();
 
-    function renderOrders() {
+        if (formContainer) {
+            formContainer.hidden = false;
+            formContainer.scrollIntoView({ behavior: "smooth" });
+        }
+    });
 
-        const orderList =
-            document.getElementById("admin-order-list");
+    // Cancel product form.
+    cancelButton?.addEventListener("click", closeProductForm);
 
-        if (!orderList) return;
+    // Preview the selected product image.
+    imageInput?.addEventListener("change", function () {
+        const file = imageInput.files[0];
 
-        const orders = JSON.parse(
-            localStorage.getItem(ORDERS_KEY)
-        ) || [];
+        if (!file) {
+            if (imagePreview) {
+                imagePreview.style.display = "none";
+                imagePreview.src = "";
+            }
+            return;
+        }
 
-        orderList.innerHTML = "";
+        const allowedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
 
-        orders.forEach(function (order) {
+        if (!allowedTypes.includes(file.type)) {
+            alert("Please select a JPG, PNG or WEBP image.");
+            imageInput.value = "";
 
-            const row = document.createElement("tr");
+            if (imagePreview) {
+                imagePreview.style.display = "none";
+                imagePreview.src = "";
+            }
+            return;
+        }
 
-            const orderId = document.createElement("td");
-            orderId.textContent = order.orderId;
+        if (file.size > 2 * 1024 * 1024) {
+            alert("Image must be smaller than 2 MB.");
+            imageInput.value = "";
 
-            const customer = document.createElement("td");
-            customer.textContent = order.customerName || "Customer";
+            if (imagePreview) {
+                imagePreview.style.display = "none";
+                imagePreview.src = "";
+            }
+            return;
+        }
 
-            const date = document.createElement("td");
-            date.textContent = order.orderDate || "Not available";
+        if (imagePreview) {
+            imagePreview.src = URL.createObjectURL(file);
+            imagePreview.style.display = "block";
+        }
+    });
 
-            const total = document.createElement("td");
-            total.textContent =
-                "€" + Number(order.total).toFixed(2);
+    // Handle Edit and Delete product buttons.
+    productTable?.addEventListener("click", function (event) {
+        const editButton = event.target.closest(".edit-product");
+        const deleteButton = event.target.closest(".delete-product");
 
-            const payment = document.createElement("td");
-            payment.textContent = order.paymentMethod || "Not available";
+        // Edit product.
+        if (editButton) {
+            const productId = Number(editButton.dataset.id);
 
-            row.appendChild(orderId);
-            row.appendChild(customer);
-            row.appendChild(date);
-            row.appendChild(total);
-            row.appendChild(payment);
+            const product = products.find(
+                item => Number(item.product_id) === productId
+            );
 
-            orderList.appendChild(row);
-        });
+            if (!product) {
+                alert("Product not found.");
+                return;
+            }
+
+            editingProductId = productId;
+
+            document.getElementById("product-name").value =
+                product.product_name;
+
+            document.getElementById("product-category").value =
+                product.category_id;
+
+            document.getElementById("product-price").value =
+                product.price;
+
+            document.getElementById("product-stock").value =
+                product.stock_quantity;
+
+            document.getElementById("product-description").value =
+                product.description || "";
+
+            if (imageInput) {
+                imageInput.value = "";
+            }
+
+            if (imagePreview) {
+                if (product.image_path) {
+                    imagePreview.src = product.image_path;
+                    imagePreview.style.display = "block";
+                } else {
+                    imagePreview.src = "";
+                    imagePreview.style.display = "none";
+                }
+            }
+
+            if (saveButton) {
+                saveButton.textContent = "Update Product";
+            }
+
+            if (formContainer) {
+                formContainer.hidden = false;
+                formContainer.scrollIntoView({ behavior: "smooth" });
+            }
+        }
+
+        // Delete product.
+        if (deleteButton) {
+            const productId = Number(deleteButton.dataset.id);
+
+            if (confirm("Are you sure you want to delete this product?")) {
+                deleteProduct(productId);
+            }
+        }
+    });
+
+    // Add or update a product.
+    productForm?.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        if (!saveButton) return;
+
+        const formData = new FormData(productForm);
+
+        formData.append("csrf_token", csrfToken);
+
+        if (editingProductId !== null) {
+            formData.append("product_id", editingProductId);
+        }
+
+        const wasEditing = editingProductId !== null;
+
+        saveButton.disabled = true;
+        saveButton.textContent = "Saving...";
+
+        try {
+            const response = await apiRequest("save_product", {
+                method: "POST",
+                body: formData
+            });
+
+            alert(response.message || "Product saved successfully.");
+
+            closeProductForm();
+
+            await Promise.all([
+                loadProducts(),
+                loadStatistics(),
+                loadInventory()
+            ]);
+
+        } catch (error) {
+            alert(error.message);
+
+        } finally {
+            saveButton.disabled = false;
+
+            if (editingProductId !== null) {
+                saveButton.textContent = "Update Product";
+            } else {
+                saveButton.textContent = "Save Product";
+            }
+        }
+    });
+
+    // Delete a product.
+    async function deleteProduct(productId) {
+        try {
+            const response = await apiRequest("delete_product", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded"
+                },
+                body: createPostBody({
+                    product_id: productId
+                }).toString()
+            });
+
+            alert(response.message || "Product deleted successfully.");
+
+            await Promise.all([
+                loadProducts(),
+                loadStatistics(),
+                loadInventory()
+            ]);
+
+        } catch (error) {
+            alert(error.message);
+        }
     }
 
-    // =====================================
-    // PRINT REPORT
-    // =====================================
+    // Load customer orders from the database.
+    async function loadOrders() {
+        if (!orderTable) return;
 
-    document.getElementById("print-report").addEventListener(
-        "click",
-        function () {
+        try {
+            const response = await apiRequest("orders");
+            const orders = Array.isArray(response.data) ? response.data : [];
+
+            if (!orders.length) {
+                orderTable.innerHTML =
+                    '<tr><td colspan="6">No orders found.</td></tr>';
+                return;
+            }
+
+            orderTable.innerHTML = orders.map(order => {
+                const currentStatus = orderStatuses.includes(order.order_status)
+                    ? order.order_status
+                    : "Pending";
+
+                const options = orderStatuses.map(status => `
+                    <option
+                        value="${status}"
+                        ${status === currentStatus ? "selected" : ""}
+                    >
+                        ${status}
+                    </option>
+                `).join("");
+
+                return `
+                    <tr>
+                        <td>#${Number(order.order_id)}</td>
+                        <td>${escapeHTML(order.full_name)}</td>
+                        <td>${escapeHTML(order.order_date)}</td>
+                        <td>${money(order.total_amount)}</td>
+                        <td>${escapeHTML(order.payment_method || "N/A")}</td>
+                        <td>
+                            <select
+                                class="order-status-select"
+                                data-id="${Number(order.order_id)}"
+                            >
+                                ${options}
+                            </select>
+
+                            <button
+                                type="button"
+                                class="update-order-status"
+                                data-id="${Number(order.order_id)}"
+                            >
+                                Update
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+
+        } catch (error) {
+            console.error("Order loading error:", error);
+
+            orderTable.innerHTML =
+                `<tr><td colspan="6">${escapeHTML(error.message)}</td></tr>`;
+        }
+    }
+
+    // Update an order's status in the database.
+    orderTable?.addEventListener("click", async function (event) {
+        const updateButton =
+            event.target.closest(".update-order-status");
+
+        if (!updateButton) return;
+
+        const orderId = Number(updateButton.dataset.id);
+
+        const statusSelect = orderTable.querySelector(
+            `.order-status-select[data-id="${orderId}"]`
+        );
+
+        if (!statusSelect) return;
+
+        const newStatus = statusSelect.value;
+
+        if (!orderStatuses.includes(newStatus)) {
+            alert("Invalid order status.");
+            return;
+        }
+
+        updateButton.disabled = true;
+        updateButton.textContent = "Updating...";
+
+        try {
+            const response = await apiRequest("update_order_status", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded"
+                },
+                body: createPostBody({
+                    order_id: orderId,
+                    order_status: newStatus
+                }).toString()
+            });
+
+            alert(response.message || "Order status updated.");
+
+            await Promise.all([
+                loadOrders(),
+                loadStatistics()
+            ]);
+
+        } catch (error) {
+            alert(error.message);
+
+        } finally {
+            updateButton.disabled = false;
+            updateButton.textContent = "Update";
+        }
+    });
+
+    // Load inventory from the database.
+    async function loadInventory() {
+        if (!inventoryContainer) return;
+
+        try {
+            const response = await apiRequest("inventory");
+            const inventory = Array.isArray(response.data)
+                ? response.data
+                : [];
+
+            if (!inventory.length) {
+                inventoryContainer.innerHTML =
+                    "<p>No inventory found.</p>";
+                return;
+            }
+
+            inventoryContainer.innerHTML = `
+                <div class="admin-table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Category</th>
+                                <th>Stock Quantity</th>
+                                <th>Unit Price</th>
+                                <th>Stock Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            ${inventory.map(item => {
+                                const quantity = Number(item.stock_quantity);
+
+                                let status = "In Stock";
+
+                                if (quantity === 0) {
+                                    status = "Out of Stock";
+                                } else if (quantity <= 5) {
+                                    status = "Low Stock";
+                                }
+
+                                return `
+                                    <tr>
+                                        <td>${escapeHTML(item.product_name)}</td>
+                                        <td>${escapeHTML(item.category_name)}</td>
+                                        <td>${quantity}</td>
+                                        <td>${money(item.price)}</td>
+                                        <td>${status}</td>
+                                    </tr>
+                                `;
+                            }).join("")}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+        } catch (error) {
+            console.error("Inventory loading error:", error);
+            inventoryContainer.textContent = error.message;
+        }
+    }
+
+    // Print the inventory report.
+    document.getElementById("print-report")
+        ?.addEventListener("click", function () {
             window.print();
-        }
-    );
+        });
 
-    // =====================================
-    // INITIAL DISPLAY
-    // =====================================
-
-    renderProducts();
-    renderOrders();
-
+    // Load all information when the admin page opens.
+    loadStatistics();
+    loadProducts();
+    loadOrders();
+    loadInventory();
 });

@@ -147,3 +147,29 @@
         position: static;
     }
 }
+/* Checkout Messages */
+
+.checkout-error {
+    background: #fff0f0;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    padding: 12px 15px;
+    border-radius: 8px;
+    margin-bottom: 18px;
+    font-size: 14px;
+}
+
+.checkout-success {
+    background: #ecfdf5;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+    padding: 12px 15px;
+    border-radius: 8px;
+    margin-bottom: 18px;
+    font-size: 14px;
+}
+
+#place-order-button:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}

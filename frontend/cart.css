@@ -235,3 +235,32 @@
         padding: 22px;
     }
 }
+/* Improved Tablet and Mobile Cart Layout */
+
+@media (max-width: 900px) {
+    .cart-item {
+        grid-template-columns: 100px 1fr 100px;
+    }
+
+    .cart-item > * {
+        min-width: 0;
+    }
+
+    .cart-item img {
+        grid-row: span 2;
+    }
+}
+
+@media (max-width: 600px) {
+    .cart-item {
+        grid-template-columns: 75px 1fr;
+    }
+
+    .cart-item img {
+        grid-row: span 1;
+    }
+
+    .cart-item input,
+    .cart-item button {
+        grid-column: 2;
+    }
