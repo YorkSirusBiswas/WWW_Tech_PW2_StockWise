@@ -110,8 +110,14 @@ $role = $_SESSION['role'] ?? '';
     <div class="footer-content">
 
         <p><strong>StockWise</strong> — Inventory Management System</p>
+
         <p>Developed by Team ByteStock</p>
-        <p>© 2026 StockWise. All rights reserved.</p>
+
+        <p>
+            <a href="sitemap.php">Website Sitemap</a>
+        </p>
+
+        <p>©️ 2026 StockWise. All rights reserved.</p>
 
     </div>
 </footer>
